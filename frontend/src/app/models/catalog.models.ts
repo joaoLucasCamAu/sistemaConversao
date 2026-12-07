@@ -1,23 +1,3 @@
-export interface Fabricante {
-  id_fabricante: string;
-  nome_fabricante: string;
-  pais_origem: string;
-  site_oficial: string;
-  categoria_de_atuacao: string;
-  observacoes: string | null;
-  total_produtos?: number;
-}
-
-export interface Categoria {
-  id_categoria: string;
-  categoria_principal: string;
-  subcategoria: string;
-  descricao: string;
-  tipo_de_equipamento: string;
-  atributos_tecnicos_obrigatorios: string;
-  total_produtos?: number;
-}
-
 export interface Produto {
   id_produto: string;
   fabricante: string;
@@ -88,31 +68,30 @@ export interface Equivalencia {
   responsavel_tecnico: string | null;
   data_da_validacao: string | null;
   observacoes: string | null;
+  produto_relacionado?: Produto | null;
 }
 
-export interface DashboardData {
-  source: string;
-  kpis: {
-    totalProdutos: number;
-    totalFabricantes: number;
-    totalCategorias: number;
-    totalEquivalencias: number;
-    equivalenciasAprovadas: number;
-    totalAtributos: number;
-    totalFontes: number;
-  };
-  produtosPorFabricante: { name: string; count: number }[];
-  produtosPorCategoria: { name: string; count: number }[];
-  produtosPorStatusColeta: { name: string; count: number }[];
-  equivalenciasPorStatus: { name: string; count: number }[];
-  recentEquivalencias: Equivalencia[];
-}
-
-export interface ProdutoDetailResponse {
+export interface SugestaoCandidato {
   produto: Produto;
+  score: number;
+  sameSubcategory: boolean;
+  atributosComparados: number;
+  atributosIguais: number;
+}
+
+export interface ConversaoResultItem {
+  origem: Produto;
   atributos: AtributoTecnico[];
   fontes: FonteDocumentacao[];
   equivalencias: Equivalencia[];
+  sugestoes: SugestaoCandidato[];
+}
+
+export interface ConversaoResponse {
+  query: string;
+  destino: string;
+  total: number;
+  results: ConversaoResultItem[];
 }
 
 export interface ComparacaoMatrixRow {

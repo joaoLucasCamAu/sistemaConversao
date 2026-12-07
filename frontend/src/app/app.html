@@ -1,86 +1,667 @@
-<div class="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-900">
-  <!-- Sidebar -->
-  <aside
-    class="w-full lg:w-72 bg-slate-900 text-slate-100 flex-shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800"
-  >
-    <div class="p-5 flex items-center justify-between border-b border-slate-800">
-      <div class="flex items-center gap-3">
-        <div
-          class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20"
-        >
-          <i class="pi pi-microchip-ai text-white text-lg"></i>
+<div class="min-h-screen w-full flex flex-col text-[#fcefd4] relative">
+  <!-- Detalhe de logo no fundo -->
+  <div class="pointer-events-none select-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+    <img src="logo-bg.png" alt=""
+      class="absolute -right-20 -bottom-20 w-[460px] sm:w-[680px] lg:w-[760px] opacity-[0.075]" />
+  </div>
+
+  <!-- Neve sutil no fundo -->
+  <div class="pointer-events-none select-none fixed inset-0 overflow-hidden z-[5]" aria-hidden="true">
+    @for (flake of snowflakes; track $index) {
+    <span class="snowflake" [style.left]="flake.left" [style.width]="flake.size" [style.height]="flake.size"
+      [style.opacity]="flake.opacity" [style.animation-duration]="flake.duration"
+      [style.animation-delay]="flake.delay" [style.--drift]="flake.drift"></span>
+    }
+  </div>
+
+  <!-- Botão Contato Técnico WhatsApp (canto superior esquerdo) -->
+  <div class="fixed top-5 left-6 z-40">
+    <a href="https://wa.me/5541988082372" target="_blank" rel="noopener"
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1b1838]/90 hover:bg-[#24204a] border border-emerald-400/30 hover:border-emerald-400 text-xs sm:text-sm font-medium text-[#fcefd4] shadow-lg shadow-black/40 backdrop-blur-md transition-all cursor-pointer">
+      <i class="pi pi-whatsapp text-sm text-emerald-400"></i>
+      <span>Contato Técnico</span>
+    </a>
+  </div>
+
+  <!-- Botão Adicionar Modelo (canto superior direito) -->
+  <div class="fixed top-5 right-6 z-40">
+    <button type="button" (click)="openCreateModelDialog()"
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1b1838]/90 hover:bg-[#24204a] border border-[#3da1c8]/30 hover:border-[#3da1c8] text-xs sm:text-sm font-medium text-[#fcefd4] shadow-lg shadow-black/40 backdrop-blur-md transition-all cursor-pointer">
+      <i class="pi pi-plus text-xs text-[#3da1c8]"></i>
+      <span>Adicionar Modelo</span>
+    </button>
+  </div>
+
+  <!-- Hero / Top Search Container -->
+  <div
+    class="w-full flex flex-col items-center px-4 transition-[padding,background-color,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+    [ngClass]="
+      !hasSearched() && mode() === 'converter'
+        ? 'pt-[26vh] pb-12 relative z-10'
+        : 'pt-8 pb-5 border-b border-[#3da1c8]/20 bg-[#14122a]/95 sticky top-0 z-30'
+    ">
+    <!-- Heading (shown prominently on initial screen, compact when searching) -->
+    @if (!hasSearched() && mode() === 'converter') {
+    <h1 class="text-3xl sm:text-4xl font-normal tracking-tight text-[#fcefd4] mb-7 text-center">
+      Qual produto você quer converter?
+    </h1>
+    } @else {
+    <div class="w-full max-w-4xl flex items-center justify-between mb-4">
+      <button type="button" (click)="resetHome()"
+        class="text-sm font-medium text-[#fcefd4]/85 hover:text-[#fcefd4] flex items-center gap-2 cursor-pointer">
+        <i class="pi pi-bolt text-[#3da1c8]"></i>
+        <span>Conversor LS Electric &amp; SICK</span>
+      </button>
+      @if (hasSearched()) {
+      <button type="button" (click)="resetHome()" class="text-xs text-[#fcefd4]/65 hover:text-[#fcefd4] cursor-pointer">
+        Nova busca
+      </button>
+      }
+    </div>
+    }
+
+    <!-- Pill Search Bar (matching reference screenshot) -->
+    <div class="relative w-full max-w-2xl">
+      <form (ngSubmit)="buscarConversao()"
+        class="w-full rounded-full bg-[#1b1838]/95 border border-[#3da1c8]/25 shadow-2xl shadow-black/60 px-3 py-2 flex items-center gap-2 focus-within:border-[#3da1c8] transition-all">
+        <!-- Search Input -->
+        <input type="text" name="query" [(ngModel)]="query" autocomplete="off"
+          placeholder="Digite o produto ou part number para converter para LS ou SICK"
+          class="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm sm:text-base text-[#fcefd4] placeholder-[#fcefd4]/45 pl-3 pr-1" />
+
+        <!-- Target Brand Selector ("Auto v") -->
+        <div class="relative flex items-center shrink-0">
+          <select name="destino" [(ngModel)]="destino" (ngModelChange)="hasSearched() ? buscarConversao() : null"
+            class="appearance-none bg-transparent hover:bg-[#3da1c8]/15 text-[#fcefd4] text-xs sm:text-sm font-medium pl-3 pr-7 py-1.5 rounded-full outline-none cursor-pointer transition-colors">
+            @for (d of destinos; track d) {
+            <option [value]="d" class="bg-[#1b1838] text-[#fcefd4]">{{ d }}</option>
+            }
+          </select>
+          <i class="pi pi-chevron-down text-[10px] text-[#3da1c8] pointer-events-none absolute right-2.5"></i>
         </div>
-        <div>
-          <h1 class="text-sm font-bold tracking-wide text-white leading-tight">
-            Sistema Conversão
-          </h1>
-          <p class="text-xs text-slate-400">LS Electric • SICK • Mercado</p>
+
+        <!-- Submit Button -->
+        <button type="submit" [disabled]="loading()"
+          class="w-9 h-9 rounded-full flex items-center justify-center text-[#3da1c8] hover:bg-[#3da1c8]/15 hover:text-[#fcefd4] transition-colors shrink-0 cursor-pointer"
+          pTooltip="Converter" tooltipPosition="bottom">
+          <i class="pi" [ngClass]="loading() ? 'pi-spin pi-spinner' : 'pi-search'"></i>
+        </button>
+      </form>
+    </div>
+
+    <!-- Segmented Pill Toggle below search bar -->
+    <div class="mt-4 relative inline-grid grid-cols-2 p-1 rounded-full bg-[#1b1838]/75 border border-[#3da1c8]/20">
+      <span
+        aria-hidden="true"
+        class="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[#3da1c8] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        [style.transform]="mode() === 'catalogo' ? 'translateX(100%)' : 'translateX(0)'">
+      </span>
+      <button type="button" (click)="switchMode('converter')"
+        class="relative z-10 px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer text-center"
+        [ngClass]="mode() === 'converter' ? 'text-[#14122a] font-semibold' : 'text-[#fcefd4]/70 hover:text-[#fcefd4]'">
+        Converter
+      </button>
+      <button type="button" (click)="switchMode('catalogo')"
+        class="relative z-10 px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer text-center"
+        [ngClass]="mode() === 'catalogo' ? 'text-[#14122a] font-semibold' : 'text-[#fcefd4]/70 hover:text-[#fcefd4]'">
+        Catálogo
+      </button>
+    </div>
+  </div>
+
+  <!-- Results Area (Converter Mode) -->
+  @if (mode() === 'converter' && hasSearched()) {
+  <div class="w-full max-w-5xl mx-auto px-4 py-8 space-y-6">
+    @if (loading()) {
+    <div class="p-10 rounded-2xl bg-white/[0.03] border border-white/10 text-center text-slate-300 text-sm">
+      <i class="pi pi-spin pi-spinner mr-2 text-[#3da1c8]"></i>
+      Buscando equivalências e candidatos em LS Electric / SICK...
+    </div>
+    } @else if (error()) {
+    <div class="p-5 rounded-2xl bg-red-950/50 border border-red-500/30 text-red-200 text-sm">
+      <i class="pi pi-exclamation-triangle mr-2"></i>{{ error() }}
+    </div>
+    } @else if (conversionData() && conversionData()!.results.length === 0) {
+    <div class="p-10 rounded-2xl bg-white/[0.03] border border-white/10 text-center space-y-2">
+      <i class="pi pi-search text-2xl text-slate-500"></i>
+      <p class="text-sm text-slate-300">
+        Nenhum produto encontrado para <strong class="text-white">"{{ conversionData()!.query }}"</strong>.
+      </p>
+      <p class="text-xs text-slate-400">
+        Tente outro código comercial, família ou clique na aba <strong>Catálogo</strong> para navegar pelos produtos.
+      </p>
+    </div>
+    } @else if (conversionData()) {
+    @for (item of conversionData()!.results; track item.origem.id_produto) {
+    <div class="rounded-2xl bg-[#181531]/95 border border-[#3da1c8]/20 border border-white/10 p-6 space-y-6 shadow-xl">
+      <!-- Produto Origem -->
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-5 border-b border-white/10">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span
+              class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">
+              Produto Buscado
+            </span>
+            <span class="text-xs font-mono text-slate-400">{{ item.origem.id_produto }}</span>
+          </div>
+          <h2 class="text-xl font-semibold text-white">
+            {{ item.origem.fabricante }} •
+            <span class="font-mono text-[#3da1c8]">{{ item.origem.codigo_comercial }}</span>
+          </h2>
+          <p class="text-sm text-slate-300">{{ item.origem.nome_produto }}</p>
+          <p class="text-xs text-slate-400">
+            {{ item.origem.categoria }} → {{ item.origem.subcategoria }}
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          @if (item.origem.url_oficial) {
+          <a [href]="item.origem.url_oficial" target="_blank" rel="noopener"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[#3da1c8]/50 text-[#3da1c8] hover:bg-[#3da1c8]/10 transition-colors">
+            <i class="pi pi-external-link text-[11px]"></i>
+            Perfil Oficial
+          </a>
+          }
+          <p-button label="Atributos &amp; Datasheets" icon="pi pi-list" size="small" [outlined]="true"
+            (onClick)="abrirDetalhesOrigem(item)" />
         </div>
       </div>
 
-      <button
-        type="button"
-        class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800"
-        (click)="mobileMenuOpen = !mobileMenuOpen"
-      >
-        <i class="pi" [ngClass]="mobileMenuOpen ? 'pi-times' : 'pi-bars'"></i>
+      <!-- Equivalências Registradas -->
+      @if (item.equivalencias.length > 0) {
+      <div class="space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+          <i class="pi pi-check-circle"></i>
+          Equivalências Registradas ({{ item.equivalencias.length }})
+        </h3>
+        <div class="grid grid-cols-1 gap-3">
+          @for (eq of item.equivalencias; track eq.id_equivalencia) {
+          <div
+            class="rounded-xl bg-white/[0.04] border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-white">
+                  {{ eq.fabricante_candidato }}
+                  <span class="font-mono text-[#3da1c8] ml-1">{{ eq.codigo_candidato }}</span>
+                </span>
+                <p-tag [value]="eq.status_da_equivalencia" [severity]="statusSeverity(eq.status_da_equivalencia)" />
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <p-tag [value]="'Técnica: ' + eq.compatibilidade_tecnica"
+                  [severity]="compatSeverity(eq.compatibilidade_tecnica)" />
+                <p-tag [value]="'Elétrica: ' + eq.compatibilidade_eletrica"
+                  [severity]="compatSeverity(eq.compatibilidade_eletrica)" />
+                <p-tag [value]="'Funcional: ' + eq.compatibilidade_funcional"
+                  [severity]="compatSeverity(eq.compatibilidade_funcional)" />
+                <p-tag [value]="'Comunicação: ' + eq.compatibilidade_de_comunicacao"
+                  [severity]="compatSeverity(eq.compatibilidade_de_comunicacao)" />
+              </div>
+              @if (eq.diferencas_identificadas) {
+              <p class="text-xs text-slate-300">
+                <strong class="text-slate-200">Diferenças:</strong> {{ eq.diferencas_identificadas }}
+              </p>
+              }
+              @if (eq.restricoes_de_aplicacao) {
+              <p class="text-xs text-amber-300/90">
+                <strong>Restrições:</strong> {{ eq.restricoes_de_aplicacao }}
+              </p>
+              }
+            </div>
+            <div class="shrink-0">
+              <p-button label="Comparar Lado a Lado" icon="pi pi-sliders-h" size="small"
+                (onClick)="abrirComparador(eq.id_produto_concorrente, eq.id_produto_candidato)" />
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+      }
+
+      <!-- Sugestões Inteligentes LS Electric / SICK -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-[#3da1c8] flex items-center gap-2">
+          <i class="pi pi-sparkles"></i>
+          Candidatos Sugeridos em {{ destino === 'Auto' ? 'LS Electric & SICK' : destino }} ({{ item.sugestoes.length
+          }})
+        </h3>
+        @if (item.sugestoes.length === 0) {
+        <p class="text-xs text-slate-400">
+          Nenhum candidato adicional encontrado nesta categoria para {{ destino }}.
+        </p>
+        } @else {
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          @for (sug of item.sugestoes; track sug.produto.id_produto) {
+          <div
+            class="rounded-xl bg-white/[0.03] border border-white/10 p-4 flex flex-col justify-between gap-3 hover:border-blue-400/40 transition-colors">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#3da1c8]">{{ sug.produto.fabricante }}</span>
+                <span class="text-xs font-semibold text-emerald-400">{{ sug.score }}% aderência</span>
+              </div>
+              <div class="font-mono text-sm font-semibold text-white">
+                {{ sug.produto.codigo_comercial }}
+              </div>
+              <div class="text-xs text-slate-300 line-clamp-2">{{ sug.produto.nome_produto }}</div>
+              <p-progressbar [value]="sug.score" [showValue]="false" styleClass="h-1.5 mt-2" />
+              <div class="text-[11px] text-slate-400">
+                {{ sug.atributosIguais }}/{{ sug.atributosComparados }} atributos idênticos • {{
+                sug.produto.subcategoria }}
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <p-button label="Comparar" icon="pi pi-sliders-h" size="small" [outlined]="true"
+                (onClick)="abrirComparador(item.origem.id_produto, sug.produto.id_produto)" />
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+    </div>
+    }
+    }
+  </div>
+  }
+
+  <!-- Catálogo Mode -->
+  @if (mode() === 'catalogo') {
+  <div class="w-full max-w-6xl mx-auto px-4 py-6 space-y-4 animate-panel relative z-10">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-white">Catálogo Completo de Produtos</h2>
+        <p class="text-xs text-slate-400">{{ catalogoTotal() }} equipamentos indexados. Clique em Converter para buscar
+          equivalentes.</p>
+      </div>
+      <input type="text" [(ngModel)]="catalogoSearch" (ngModelChange)="onCatalogoSearchChange($event)"
+        placeholder="Filtrar catálogo..."
+        class="rounded-full bg-[#1b1838] border border-[#3da1c8]/25 px-4 py-2 text-xs text-slate-100 placeholder-slate-400 outline-none focus:border-blue-400/50 w-full sm:w-72" />
+    </div>
+
+    <div
+      class="rounded-2xl overflow-hidden border border-[#3da1c8]/25 bg-[#14122a]/55 backdrop-blur-md shadow-2xl shadow-black/45">
+      <p-table [value]="catalogoProdutos()" [loading]="catalogoLoading()" [lazy]="true" [paginator]="true"
+        [rows]="catalogoLimit" [totalRecords]="catalogoTotal()" (onLazyLoad)="onCatalogoPage($event)"
+        styleClass="glass-table">
+        <ng-template #header>
+          <tr>
+            <th>Fabricante</th>
+            <th>Part Number</th>
+            <th>Produto</th>
+            <th>Categoria</th>
+            <th class="text-right">Ação</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-p>
+          <tr>
+            <td class="text-sm font-semibold text-[#fcefd4] whitespace-nowrap">{{ p.fabricante }}</td>
+            <td class="font-mono text-[13px] font-semibold text-[#5cc2e6] whitespace-nowrap">{{ p.codigo_comercial }}</td>
+            <td class="text-sm text-slate-100 leading-relaxed">{{ p.nome_produto }}</td>
+            <td class="text-[13px] text-slate-200/85 whitespace-nowrap">{{ p.subcategoria }}</td>
+            <td class="text-right whitespace-nowrap">
+              <p-button label="Converter" icon="pi pi-arrows-h" size="small" [outlined]="true"
+                (onClick)="converterDoCatalogo(p)" />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+  }
+</div>
+
+<!-- Modal Comparador Lado a Lado -->
+<p-dialog [(visible)]="compareVisible" [modal]="true" [style]="{ width: 'min(95vw, 68rem)' }"
+  header="Comparação Técnica Lado a Lado">
+  @if (compareLoading()) {
+  <div class="py-10 text-center text-sm text-slate-400">
+    <i class="pi pi-spin pi-spinner mr-2"></i> Comparando atributos...
+  </div>
+  } @else if (compareData()) {
+  <div class="space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+        <div class="text-[11px] uppercase text-slate-400">Origem</div>
+        <div class="text-sm font-bold text-white">
+          {{ compareData()!.concorrente.fabricante }} • {{ compareData()!.concorrente.codigo_comercial }}
+        </div>
+        <div class="text-xs text-slate-300">{{ compareData()!.concorrente.nome_produto }}</div>
+      </div>
+      <div class="p-3 rounded-xl bg-blue-950/30 border border-blue-500/30">
+        <div class="text-[11px] uppercase text-[#3da1c8]">Candidato</div>
+        <div class="text-sm font-bold text-white">
+          {{ compareData()!.candidato.fabricante }} • {{ compareData()!.candidato.codigo_comercial }}
+        </div>
+        <div class="text-xs text-slate-300">{{ compareData()!.candidato.nome_produto }}</div>
+      </div>
+    </div>
+
+    <p-table [value]="compareData()!.matrix" styleClass="p-datatable-sm">
+      <ng-template #header>
+        <tr>
+          <th>Atributo</th>
+          <th>Obrigatório</th>
+          <th>{{ compareData()!.concorrente.codigo_comercial }}</th>
+          <th>{{ compareData()!.candidato.codigo_comercial }}</th>
+          <th>Aderência</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td class="text-xs font-semibold">{{ row.nome_do_atributo }}</td>
+          <td>
+            <p-tag [value]="row.obrigatorio ? 'Sim' : 'Não'" [severity]="row.obrigatorio ? 'warn' : 'secondary'" />
+          </td>
+          <td class="font-mono text-xs">
+            {{ row.concorrente ? row.concorrente.valor + (row.concorrente.unidade !== '-' ? ' ' +
+            row.concorrente.unidade : '') : '—' }}
+          </td>
+          <td class="font-mono text-xs text-[#3da1c8]">
+            {{ row.candidato ? row.candidato.valor + (row.candidato.unidade !== '-' ? ' ' + row.candidato.unidade : '')
+            : '—' }}
+          </td>
+          <td>
+            @if (row.igual) {
+            <p-tag value="Igual" severity="success" />
+            } @else if (row.concorrente && row.candidato) {
+            <p-tag value="Divergente" severity="warn" />
+            } @else {
+            <p-tag value="Lacuna" severity="secondary" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  }
+</p-dialog>
+
+<!-- Modal Atributos e Fontes -->
+<p-dialog [(visible)]="attrVisible" [modal]="true" [style]="{ width: 'min(95vw, 58rem)' }"
+  [header]="selectedOrigemTitle">
+  <div class="space-y-5">
+    <div>
+      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+        Atributos Técnicos ({{ selectedOrigemAttrs().length }})
+      </h4>
+      <p-table [value]="selectedOrigemAttrs()" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>Atributo</th>
+            <th>Valor</th>
+            <th>Unidade</th>
+            <th>Obrigatório</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-a>
+          <tr>
+            <td class="text-xs font-semibold">{{ a.nome_do_atributo }}</td>
+            <td class="font-mono text-xs text-[#3da1c8]">{{ a.valor }}</td>
+            <td class="text-xs text-slate-400">{{ a.unidade }}</td>
+            <td><p-tag [value]="a.obrigatorio_para_comparacao"
+                [severity]="a.obrigatorio_para_comparacao === 'Sim' ? 'warn' : 'secondary'" /></td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <div>
+      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+        Documentação ({{ selectedOrigemFontes().length }})
+      </h4>
+      @if (selectedOrigemUrl()) {
+      <div
+        class="mb-3 flex items-center justify-between gap-3 rounded-lg border border-[#3da1c8]/30 bg-[#3da1c8]/5 px-3 py-2">
+        <span class="text-xs text-slate-300 truncate">Página Oficial do Produto: <span
+            class="font-mono text-[#3da1c8]">{{ selectedOrigemUrl() }}</span></span>
+        <a [href]="selectedOrigemUrl()" target="_blank" rel="noopener"
+          class="inline-flex items-center gap-1 text-xs font-medium text-[#3da1c8] hover:underline shrink-0">
+          <i class="pi pi-external-link text-[11px]"></i>
+          Abrir
+        </a>
+      </div>
+      }
+      <p-table [value]="selectedOrigemFontes()" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>Tipo</th>
+            <th>Documento</th>
+            <th>Link</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-f>
+          <tr>
+            <td><p-tag [value]="f.tipo_de_fonte" severity="info" /></td>
+            <td class="text-xs">{{ f.nome_do_documento }}</td>
+            <td>
+              @if (f.url_da_fonte) {
+              <a [href]="f.url_da_fonte" target="_blank" rel="noopener" class="text-xs text-[#3da1c8] hover:underline">
+                Abrir
+              </a>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Modal Adicionar Novo Modelo -->
+<p-dialog [(visible)]="createModelVisible" [modal]="true" [style]="{ width: 'min(95vw, 54rem)' }"
+  header="Adicionar Modelos no Catálogo">
+  <div class="space-y-4 pt-2">
+    <!-- Alternador Individual vs Lote -->
+    <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.05] border border-white/10">
+      <button type="button" (click)="createModelTab.set('individual')"
+        class="px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer"
+        [ngClass]="createModelTab() === 'individual' ? 'bg-[#262a36] text-white' : 'text-slate-400 hover:text-slate-200'">
+        Cadastro Individual
+      </button>
+      <button type="button" (click)="createModelTab.set('lote')"
+        class="px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer"
+        [ngClass]="createModelTab() === 'lote' ? 'bg-[#262a36] text-white' : 'text-slate-400 hover:text-slate-200'">
+        Importar em Lote (CSV / Excel)
       </button>
     </div>
 
-    <nav
-      class="p-3 space-y-1 flex-1"
-      [class.hidden]="!mobileMenuOpen"
-      [class.lg:block]="true"
-    >
-      <a
-        *ngFor="let item of navItems"
-        [routerLink]="item.route"
-        routerLinkActive="bg-blue-600 text-white shadow-md shadow-blue-600/20"
-        (click)="mobileMenuOpen = false"
-        class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all cursor-pointer"
-      >
-        <i [class]="item.icon + ' text-base'"></i>
-        <span>{{ item.label }}</span>
-      </a>
-    </nav>
-
-    <div class="hidden lg:block p-4 m-3 rounded-xl bg-slate-800/70 border border-slate-700/60">
-      <div class="flex items-center gap-2 text-xs font-semibold text-emerald-400 mb-1">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        Catálogo Inteligente
-      </div>
-      <p class="text-xs text-slate-400 leading-relaxed">
-        Análise de equivalência técnica, atributos obrigatórios e rastreabilidade de datasheets.
-      </p>
+    @if (createModelError()) {
+    <div class="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs">
+      <i class="pi pi-exclamation-triangle mr-2"></i>{{ createModelError() }}
     </div>
-  </aside>
+    }
 
-  <!-- Main Content -->
-  <main class="flex-1 min-w-0 flex flex-col">
-    <header
-      class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-20"
-    >
+    @if (createModelTab() === 'individual') {
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <h2 class="text-base font-semibold text-slate-800">
-          Catálogo Inteligente de Automação Industrial
-        </h2>
-        <p class="text-xs text-slate-500">
-          Plataforma de Conversão &amp; Equivalência Técnica de Produtos
-        </p>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Fabricante *</label>
+        <p-select [options]="fabricanteOptions()" [(ngModel)]="newModelForm.fabricante" [editable]="true"
+          [filter]="true" placeholder="Ex: LS Electric, SICK, WEG..." class="w-full" />
       </div>
-      <div class="flex items-center gap-2">
-        <a
-          routerLink="/comparador"
-          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-sm"
-        >
-          <i class="pi pi-sliders-h"></i>
-          <span>Comparar Produtos</span>
-        </a>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Part Number (Código Comercial) *</label>
+        <input pInputText [(ngModel)]="newModelForm.codigo_comercial" placeholder="Ex: LSLV0040G100-4EOFNS"
+          class="w-full" />
       </div>
-    </header>
-
-    <div class="p-4 sm:p-6 lg:p-8 flex-1">
-      <router-outlet></router-outlet>
     </div>
-  </main>
-</div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Nome do Produto *</label>
+        <input pInputText [(ngModel)]="newModelForm.nome_produto"
+          placeholder="Ex: Inversor de Frequência G100 4.0kW 380-480V" class="w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Código Alternativo</label>
+        <input pInputText [(ngModel)]="newModelForm.codigo_alternativo" placeholder="Opcional" class="w-full" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Categoria</label>
+        <p-select [options]="categoriaOptions()" [(ngModel)]="newModelForm.categoria"
+          (ngModelChange)="onCategoriaModelChange($event)" [editable]="true" class="w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Subcategoria</label>
+        <p-select [options]="subcategoriaOptions()" [(ngModel)]="newModelForm.subcategoria"
+          (ngModelChange)="onSubcategoriaModelChange($event)" [editable]="true" class="w-full" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Família</label>
+        <input pInputText [(ngModel)]="newModelForm.familia" placeholder="Ex: G100" class="w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Série</label>
+        <input pInputText [(ngModel)]="newModelForm.serie" placeholder="Opcional" class="w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Status Produto</label>
+        <p-select [options]="statusProdutoOptions" [(ngModel)]="newModelForm.status_do_produto" class="w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Status Coleta</label>
+        <p-select [options]="statusColetaOptions" [(ngModel)]="newModelForm.status_da_coleta" class="w-full" />
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-semibold text-slate-300 mb-1">URL Oficial / Datasheet</label>
+      <input pInputText [(ngModel)]="newModelForm.url_oficial" placeholder="https://..." class="w-full" />
+    </div>
+
+    <div>
+      <label class="block text-xs font-semibold text-slate-300 mb-1">Descrição Técnica</label>
+      <textarea pTextarea rows="2" [(ngModel)]="newModelForm.descricao_tecnica" class="w-full"></textarea>
+    </div>
+
+    <!-- Atributos Técnicos Dinâmicos -->
+    <div class="space-y-2 pt-2 border-t border-white/10">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Atributos Técnicos (por subcategoria ou livre)
+        </span>
+        <div class="flex items-center gap-1">
+          <p-button label="Carregar da subcategoria" icon="pi pi-refresh" size="small" severity="secondary"
+            [text]="true" (onClick)="carregarAtributosSubcategoria()" />
+          <p-button label="Adicionar Atributo" icon="pi pi-plus" size="small" [text]="true"
+            (onClick)="addAtributoRow()" />
+        </div>
+      </div>
+
+      @for (attr of newModelForm.atributos; track $index) {
+      <div class="grid grid-cols-12 gap-2 items-center">
+        <div class="col-span-4">
+          <p-select [options]="subcatAttrNames()" [(ngModel)]="attr.nome_do_atributo" [editable]="true"
+            placeholder="Nome do atributo" class="w-full text-xs" />
+        </div>
+        <div class="col-span-3">
+          <input pInputText [(ngModel)]="attr.valor" placeholder="Valor" class="w-full text-xs" />
+        </div>
+        <div class="col-span-2">
+          <input pInputText [(ngModel)]="attr.unidade" placeholder="Unidade" class="w-full text-xs" />
+        </div>
+        <div class="col-span-2">
+          <p-select [options]="['Sim', 'Não']" [(ngModel)]="attr.obrigatorio_para_comparacao" class="w-full text-xs" />
+        </div>
+        <div class="col-span-1 text-right">
+          <p-button icon="pi pi-trash" severity="danger" [text]="true" size="small"
+            (onClick)="removeAtributoRow($index)" />
+        </div>
+      </div>
+      }
+    </div>
+
+    <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+      <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="createModelVisible = false" />
+      <p-button label="Salvar Modelo" icon="pi pi-check" (onClick)="saveNewModel()" [loading]="savingModel()" />
+    </div>
+    } @else {
+    <!-- Importação em Lote -->
+    @if (batchResult()) {
+    <div
+      class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between">
+      <span>
+        <i class="pi pi-check-circle mr-2"></i>
+        <strong>{{ batchResult()!.insertedCount }}</strong> produto(s) e
+        <strong>{{ batchResult()!.insertedAttributesCount }}</strong> atributo(s) importado(s) no Supabase!
+        @if (batchResult()!.skippedCount > 0) {
+        ({{ batchResult()!.skippedCount }} linha(s) ignorada(s))
+        }
+      </span>
+      <p-button label="Fechar" size="small" [text]="true" (onClick)="createModelVisible = false" />
+    </div>
+    }
+
+    <div class="space-y-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="text-xs text-slate-300">
+          Escolha a categoria para baixar o <strong>Modelo CSV</strong> já com as colunas de atributos obrigatórios:
+        </div>
+        <label
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium cursor-pointer transition-colors shrink-0">
+          <i class="pi pi-upload text-xs"></i>
+          <span>Selecionar CSV</span>
+          <input type="file" accept=".csv,.txt" (change)="onBatchFileSelected($event)" class="hidden" />
+        </label>
+      </div>
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <p-select [options]="subcategoriaOptions()" [(ngModel)]="batchTemplateSubcat" [filter]="true"
+          placeholder="Subcategoria do modelo" class="flex-1" />
+        <p-button label="Baixar Modelo CSV" icon="pi pi-download" size="small" [outlined]="true"
+          (onClick)="downloadBatchTemplate()" />
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-semibold text-slate-300 mb-1">
+        Cole aqui os dados do CSV / Excel (colunas extras viram atributos técnicos automaticamente):
+      </label>
+      <textarea pTextarea rows="5" [(ngModel)]="batchText" (ngModelChange)="parseBatchText()"
+        placeholder="Fabricante;Codigo_Comercial;Nome_Produto;Categoria;Subcategoria;Potencia_Nominal (kW);Tensao_Entrada (V)&#10;LS Electric;LSLV0040G100-4EOFNS;Inversor G100 4kW;Acionamentos Eletricos;Inversores de frequencia;4.0;380-480"
+        class="w-full font-mono text-xs"></textarea>
+    </div>
+
+    @if (batchPreview().length > 0) {
+    <div class="space-y-2">
+      <div class="text-xs text-slate-300">
+        Pré-visualização: <strong>{{ batchPreview().length }}</strong> linha(s) detectada(s)
+      </div>
+      <p-table [value]="batchPreview()" [scrollable]="true" scrollHeight="200px" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>Status</th>
+            <th>Fabricante</th>
+            <th>Part Number</th>
+            <th>Nome do Produto</th>
+            <th>Atributos</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <p-tag [value]="row._reason" [severity]="row._valid ? 'success' : 'danger'" />
+            </td>
+            <td class="text-xs">{{ row.fabricante || '—' }}</td>
+            <td class="font-mono text-xs text-[#3da1c8]">{{ row.codigo_comercial || '—' }}</td>
+            <td class="text-xs">{{ row.nome_produto || '—' }}</td>
+            <td>
+              <p-tag [value]="row.atributos.length + ' atr.'" [severity]="row.atributos.length > 0 ? 'info' : 'warn'" />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+    }
+
+    <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+      <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="createModelVisible = false" />
+      <p-button label="Importar Lote" icon="pi pi-cloud-upload" (onClick)="saveBatchModels()" [loading]="batchSaving()"
+        [disabled]="batchPreview().length === 0" />
+    </div>
+    }
+  </div>
+</p-dialog>

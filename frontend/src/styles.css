@@ -1,9 +1,119 @@
 @import "tailwindcss";
 @import "primeicons/primeicons.css";
 
+:root {
+  --p-primary-color: #3da1c8;
+  --p-primary-hover-color: #4eb6de;
+  --p-primary-active-color: #2f8cb0;
+  --p-primary-contrast-color: #14122a;
+}
+
+html,
 body {
   margin: 0;
+  min-height: 100%;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background: radial-gradient(circle at 75% 80%, #26164a 0%, #14122a 55%, #0d0b1d 100%);
+  background-attachment: fixed;
+  color: #fcefd4;
+}
+
+.p-dialog,
+.p-select-overlay,
+.p-datatable .p-datatable-thead>tr>th,
+.p-datatable .p-datatable-tbody>tr {
+  background-color: #181531 !important;
+  color: #fcefd4 !important;
+  border-color: rgba(61, 161, 200, 0.16) !important;
+}
+
+.p-datatable .p-datatable-thead>tr>th {
+  background-color: #1f1b3d !important;
+  color: #3da1c8 !important;
+}
+
+.glass-table,
+.glass-table .p-datatable-table-container,
+.glass-table .p-datatable-table {
+  background: transparent !important;
+}
+
+.glass-table .p-datatable-thead>tr>th {
+  background-color: rgba(24, 21, 52, 0.72) !important;
+  backdrop-filter: blur(8px);
+  color: #5cc2e6 !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.85rem 1rem !important;
+  border-bottom: 1px solid rgba(61, 161, 200, 0.22) !important;
+}
+
+.glass-table .p-datatable-tbody>tr {
+  background-color: rgba(20, 18, 42, 0.38) !important;
+  transition: background-color 150ms ease;
+}
+
+.glass-table .p-datatable-tbody>tr>td {
+  padding: 0.8rem 1rem !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.glass-table .p-datatable-tbody>tr:hover {
+  background-color: rgba(61, 161, 200, 0.12) !important;
+}
+
+.glass-table .p-paginator {
+  background-color: rgba(20, 18, 42, 0.6) !important;
+  border-top: 1px solid rgba(61, 161, 200, 0.18) !important;
+  padding: 0.65rem 1rem !important;
+}
+
+.p-progressbar-value {
+  background: #3da1c8 !important;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-panel {
+  animation: panelIn 300ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+  will-change: opacity, transform;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift, 20px), 50vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 105vh, 0);
+  }
+}
+
+.snowflake {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(186, 230, 253, 0.65) 100%);
+  animation: snowfall linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    display: none;
+  }
 }
