@@ -188,6 +188,42 @@ app.get('/api/produtos', async (req, res) => {
   }
 });
 
+app.post('/api/produtos', async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!body.codigo_comercial || !body.nome_produto || !body.fabricante) {
+      return res.status(400).json({
+        error: 'Fabricante, código comercial (part number) e nome do produto são obrigatórios.',
+      });
+    }
+    const created = await db.createProduto(body);
+    res.status(201).json(created);
+  } catch (err) {
+    if (err?.status === 409 || err?.code === '23505') {
+      return res.status(409).json({
+        error:
+          err.status === 409
+            ? err.message
+            : `Produto já cadastrado para ${req.body?.fabricante || 'este fabricante'} com o código "${req.body?.codigo_comercial || ''}".`,
+      });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/produtos/lote', async (req, res) => {
+  try {
+    const items = Array.isArray(req.body) ? req.body : req.body?.produtos;
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Envie uma lista não vazia em { produtos: [...] }.' });
+    }
+    const result = await db.createProdutosBatch(items);
+    res.status(201).json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/produtos/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -331,10 +367,136 @@ app.get('/api/comparar', async (req, res) => {
   }
 });
 
+app.get('/api/converter', async (req, res) => {
+  try {
+    const qRaw = String(req.query.q || '').trim();
+    const destino = String(req.query.destino || 'Auto').trim();
+    if (!qRaw) {
+      return res.status(400).json({ error: 'Informe um produto ou part number em ?q=' });
+    }
+
+    const [produtos, atributos, fontes, equivalencias] = await Promise.all([
+      db.getAll('produtos'),
+      db.getAll('atributos_tecnicos'),
+      db.getAll('fontes_documentacao'),
+      db.getAll('equivalencias'),
+    ]);
+
+    const q = normalizeText(qRaw);
+    const targetBrands =
+      destino === 'LS Electric'
+        ? ['LS Electric']
+        : destino === 'SICK'
+        ? ['SICK']
+        : ['LS Electric', 'SICK'];
+
+    // Rank source matches: exact code > partial code > name/description
+    const scoredMatches = produtos
+      .map((p) => {
+        const cod = normalizeText(p.codigo_comercial);
+        const alt = normalizeText(p.codigo_alternativo);
+        const id = normalizeText(p.id_produto);
+        const nome = normalizeText(p.nome_produto);
+        const fab = normalizeText(p.fabricante);
+        const fam = normalizeText(p.familia);
+        let score = 0;
+        if (cod === q || alt === q || id === q) score = 100;
+        else if (cod.includes(q) || alt.includes(q)) score = 80;
+        else if (nome.includes(q) || fam.includes(q)) score = 50;
+        else if (`${fab} ${cod} ${nome}`.includes(q)) score = 35;
+        else if (normalizeText(p.descricao_tecnica).includes(q)) score = 20;
+        return { p, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+
+    const results = scoredMatches.map(({ p: origem }) => {
+      const origemAtributos = atributos.filter((a) => a.id_produto === origem.id_produto);
+      const origemFontes = fontes.filter((f) => f.id_produto === origem.id_produto);
+      const origemAttrMap = new Map(
+        origemAtributos.map((a) => [normalizeText(a.nome_do_atributo), a])
+      );
+
+      // Registered equivalences involving this product
+      const eqs = equivalencias
+        .filter((e) => {
+          const involves =
+            e.id_produto_concorrente === origem.id_produto ||
+            e.id_produto_candidato === origem.id_produto;
+          if (!involves) return false;
+          if (destino === 'Auto') return true;
+          return (
+            targetBrands.includes(e.fabricante_candidato) ||
+            targetBrands.includes(e.fabricante_concorrente)
+          );
+        })
+        .map((e) => {
+          const isSourceConcorrente = e.id_produto_concorrente === origem.id_produto;
+          const targetId = isSourceConcorrente ? e.id_produto_candidato : e.id_produto_concorrente;
+          const targetProd = produtos.find((pr) => pr.id_produto === targetId) || null;
+          return { ...e, produto_relacionado: targetProd };
+        });
+
+      const alreadyLinkedIds = new Set(
+        eqs.flatMap((e) => [e.id_produto_concorrente, e.id_produto_candidato])
+      );
+
+      // Smart candidates from targetBrands in the same category/subcategory
+      const candidates = produtos
+        .filter(
+          (cand) =>
+            cand.id_produto !== origem.id_produto &&
+            targetBrands.includes(cand.fabricante) &&
+            !alreadyLinkedIds.has(cand.id_produto) &&
+            (cand.subcategoria === origem.subcategoria || cand.categoria === origem.categoria)
+        )
+        .map((cand) => {
+          const candAttrs = atributos.filter((a) => a.id_produto === cand.id_produto);
+          let matched = 0;
+          let compared = 0;
+          for (const ca of candAttrs) {
+            const oa = origemAttrMap.get(normalizeText(ca.nome_do_atributo));
+            if (oa) {
+              compared++;
+              if (normalizeText(oa.valor) === normalizeText(ca.valor)) {
+                matched++;
+              }
+            }
+          }
+          const sameSubcat = cand.subcategoria === origem.subcategoria;
+          const attrScore = compared > 0 ? Math.round((matched / compared) * 60) : 15;
+          const totalScore = Math.min(99, (sameSubcat ? 35 : 10) + attrScore);
+          return {
+            produto: cand,
+            score: totalScore,
+            sameSubcategory: sameSubcat,
+            atributosComparados: compared,
+            atributosIguais: matched,
+          };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+
+      return {
+        origem,
+        atributos: origemAtributos,
+        fontes: origemFontes,
+        equivalencias: eqs,
+        sugestoes: candidates,
+      };
+    });
+
+    res.json({ query: qRaw, destino, total: results.length, results });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 db.init()
   .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Backend SistemaConversao rodando em http://localhost:${PORT}`);
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Backend SistemaConversao rodando em http://0.0.0.0:${PORT}`);
     });
   })
   .catch((err) => {

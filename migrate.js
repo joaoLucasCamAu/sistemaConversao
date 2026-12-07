@@ -5,9 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const { parse } = require('csv-parse/sync');
 const { Client } = require('pg');
+const { createClient } = require('@supabase/supabase-js');
 
 const CSV_DIR = process.env.CSV_DIR || path.join(__dirname, 'csv');
-const PGSCHEMA = process.env.PGSCHEMA || 'catalogo_automacao';
+const PGSCHEMA = process.env.PGSCHEMA || process.env.SUPABASE_SCHEMA || 'catalogo_automacao';
 
 const warnings = [];
 function warn(msg) {
@@ -396,6 +397,33 @@ async function main() {
     console.log(`\nSQL chunks gerados em ${emitDir}:`, files);
   }
   if (dryRun || emitDir) return;
+
+  const supaUrl = (process.env.SUPABASE_URL || '').replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+  const supaKey = process.env.SUPABASE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (supaUrl && supaKey && !supaKey.includes('YOUR_SUPABASE')) {
+    const supabase = createClient(supaUrl, supaKey, { db: { schema: PGSCHEMA } });
+    const upsertSupa = async (table, pk, rows, batchSize = 200) => {
+      if (!rows || rows.length === 0) return;
+      for (let i = 0; i < rows.length; i += batchSize) {
+        const chunk = rows.slice(i, i + batchSize);
+        const { error } = await supabase.from(table).upsert(chunk, { onConflict: pk });
+        if (error) throw new Error(`[${table}] ${error.message}`);
+      }
+      console.log(`  [Supabase] ${table}: ${rows.length} registros sincronizados.`);
+    };
+
+    console.log(`\nConectando ao Supabase (${supaUrl}, schema: ${PGSCHEMA})...`);
+    await upsertSupa('fabricantes', 'id_fabricante', data.fabricantes);
+    await upsertSupa('categorias', 'id_categoria', data.categorias);
+    await upsertSupa('instrucoes', 'id_diretriz', data.instrucoes);
+    await upsertSupa('produtos', 'id_produto', data.produtos);
+    await upsertSupa('atributos_tecnicos', 'id_atributo', data.atributos);
+    await upsertSupa('fontes_documentacao', 'id_fonte', data.fontes);
+    await upsertSupa('equivalencias', 'id_equivalencia', data.equivalencias);
+    await upsertSupa('revisoes_qualidade', 'id_revisao', data.revisoes);
+    console.log('\nMigração via Supabase API concluída com sucesso!');
+    return;
+  }
 
   if (!process.env.PGHOST || !process.env.PGDATABASE || !process.env.PGUSER || !process.env.PGPASSWORD) {
     console.error('\nErro: defina PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD no .env ou ambiente.');
