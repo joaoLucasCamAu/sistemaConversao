@@ -59,6 +59,8 @@ export class App implements OnInit {
   catalogoTotal = signal(0);
   catalogoLoading = signal(false);
   catalogoSearch = '';
+  catalogoFabricante = '';
+  catalogoCategoria = '';
   catalogoPage = 1;
   catalogoLimit = 15;
 
@@ -66,6 +68,8 @@ export class App implements OnInit {
   compareVisible = false;
   compareLoading = signal(false);
   compareData = signal<ComparacaoResponse | null>(null);
+  compareFilter = signal<'all' | 'divergent' | 'required'>('all');
+  copiedCompare = signal(false);
 
   // Detalhes modal (atributos do produto origem)
   attrVisible = false;
@@ -129,6 +133,8 @@ export class App implements OnInit {
           this.catalog
             .getProdutos({
               search: this.catalogoSearch,
+              fabricante: this.catalogoFabricante,
+              categoria: this.catalogoCategoria,
               page: this.catalogoPage,
               limit: this.catalogoLimit,
             })
@@ -571,12 +577,181 @@ export class App implements OnInit {
     this.compareVisible = true;
     this.compareLoading.set(true);
     this.compareData.set(null);
+    this.compareFilter.set('all');
+    this.copiedCompare.set(false);
     this.catalog.compararProdutos(idOrigem, idCandidato).subscribe({
       next: (res) => {
         this.compareData.set(res);
         this.compareLoading.set(false);
       },
       error: () => this.compareLoading.set(false),
+    });
+  }
+
+  private readonly attrLabelMap: Record<string, string> = {
+    rosca_tamanho: 'Tamanho da rosca',
+    distancia_sensora_sn: 'Distância sensora (Sn)',
+    tensao_alimentacao: 'Tensão de alimentação',
+    grau_protecao: 'Grau de proteção',
+    principio_deteccao: 'Princípio de detecção',
+    fonte_luz: 'Fonte de luz',
+    tipo_saida: 'Tipo de saída',
+    funcao_comutacao: 'Função de comutação',
+    conexao_eletrica: 'Conexão elétrica',
+    material_carcaca: 'Material da carcaça',
+    io_link: 'IO-Link',
+    montagem: 'Montagem',
+    corpo: 'Corpo',
+    familia: 'Família',
+    ajuste: 'Ajuste',
+    potencia_kw: 'Potência (kW)',
+    potencia_cv: 'Potência (CV)',
+    corrente_nominal: 'Corrente nominal',
+    tensao_entrada: 'Tensão de entrada',
+    filtro_emc: 'Filtro EMC',
+    formato_dimensoes: 'Formato / Dimensões',
+  };
+
+  formatAttrLabel(raw: string): string {
+    const key = String(raw || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (this.attrLabelMap[key]) return this.attrLabelMap[key];
+    return String(raw || '')
+      .replace(/_/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  splitAttrValueAndUnit(valorRaw: string | null | undefined, unidadeRaw: string | null | undefined): {
+    valor: string;
+    unidade: string;
+  } {
+    const val = String(valorRaw ?? '').trim();
+    const unit = String(unidadeRaw ?? '').trim();
+    if (!val || val === '-') return { valor: '—', unidade: unit && unit !== '-' ? unit : '—' };
+
+    if (!unit || unit === '-') {
+      const m = val.match(/^([0-9]+(?:[.,][0-9]+)?(?:\s*a\s*[0-9]+(?:[.,][0-9]+)?)?)\s+(mm|m|cm|V\s*DC|V\s*AC|V|A|mA|kW|HP|CV|Hz|kHz|ms|°C)$/i);
+      if (m) {
+        return { valor: m[1].trim(), unidade: m[2].replace(/\s+/g, ' ').trim() };
+      }
+      return { valor: val, unidade: '—' };
+    }
+
+    const lowerVal = val.toLowerCase();
+    const lowerUnit = unit.toLowerCase();
+    if (lowerVal.endsWith(' ' + lowerUnit) || lowerVal === lowerUnit) {
+      return {
+        valor: val.slice(0, val.length - unit.length).trim() || val,
+        unidade: unit,
+      };
+    }
+    return { valor: val, unidade: unit };
+  }
+
+  formatAttrCell(attr: { valor?: string | null; unidade?: string | null } | null | undefined): string {
+    if (!attr) return '—';
+    const { valor, unidade } = this.splitAttrValueAndUnit(attr.valor, attr.unidade);
+    if (valor === '—') return '—';
+    return unidade !== '—' ? `${valor} ${unidade}` : valor;
+  }
+
+  compareSummary() {
+    const data = this.compareData();
+    if (!data) {
+      return {
+        total: 0,
+        requiredTotal: 0,
+        requiredMatched: 0,
+        criticalDivergences: 0,
+        optionalDivergences: 0,
+        gaps: 0,
+        score: 0,
+      };
+    }
+    const matrix = data.matrix || [];
+    let requiredTotal = 0;
+    let requiredMatched = 0;
+    let criticalDivergences = 0;
+    let optionalDivergences = 0;
+    let gaps = 0;
+    let comparable = 0;
+    let matched = 0;
+
+    for (const row of matrix) {
+      if (row.obrigatorio) requiredTotal++;
+      if (!row.concorrente || !row.candidato) {
+        gaps++;
+        continue;
+      }
+      comparable++;
+      if (row.igual) {
+        matched++;
+        if (row.obrigatorio) requiredMatched++;
+      } else if (row.obrigatorio) {
+        criticalDivergences++;
+      } else {
+        optionalDivergences++;
+      }
+    }
+    const score = comparable > 0 ? Math.round((matched / comparable) * 100) : 0;
+    return {
+      total: matrix.length,
+      requiredTotal,
+      requiredMatched,
+      criticalDivergences,
+      optionalDivergences,
+      gaps,
+      score,
+    };
+  }
+
+  filteredCompareMatrix() {
+    const matrix = this.compareData()?.matrix || [];
+    const f = this.compareFilter();
+    if (f === 'divergent') {
+      return matrix.filter((r) => !r.igual && r.concorrente && r.candidato);
+    }
+    if (f === 'required') {
+      return matrix.filter((r) => r.obrigatorio);
+    }
+    return matrix;
+  }
+
+  private buildCompareSummaryText(): string {
+    const data = this.compareData();
+    if (!data) return '';
+    const sum = this.compareSummary();
+    const critList = (data.matrix || [])
+      .filter((r) => r.obrigatorio && !r.igual && r.concorrente && r.candidato)
+      .map(
+        (r) =>
+          `- ${this.formatAttrLabel(r.nome_do_atributo)}: ${this.formatAttrCell(r.concorrente)} vs ${this.formatAttrCell(r.candidato)}`
+      );
+    return [
+      `Comparação Técnica de Equivalência`,
+      `Origem: ${data.concorrente.fabricante} ${data.concorrente.codigo_comercial} (${data.concorrente.nome_produto})`,
+      `Candidato: ${data.candidato.fabricante} ${data.candidato.codigo_comercial} (${data.candidato.nome_produto})`,
+      `Aderência: ${sum.score}% | Obrigatórios compatíveis: ${sum.requiredMatched}/${sum.requiredTotal}`,
+      critList.length > 0 ? `Divergências críticas:\n${critList.join('\n')}` : `Sem divergências críticas nos itens obrigatórios.`,
+    ].join('\n');
+  }
+
+  buildCompareWhatsAppUrl(): string {
+    const text = this.buildCompareSummaryText();
+    return `https://wa.me/5541988082372?text=${encodeURIComponent(text)}`;
+  }
+
+  copiarResumoComparacao(): void {
+    const text = this.buildCompareSummaryText();
+    if (!text || !navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      this.copiedCompare.set(true);
+      setTimeout(() => this.copiedCompare.set(false), 2500);
     });
   }
 

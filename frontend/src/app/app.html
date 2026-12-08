@@ -38,74 +38,85 @@
     [ngClass]="
       !hasSearched() && mode() === 'converter'
         ? 'pt-[26vh] pb-12 relative z-10'
-        : 'pt-8 pb-5 border-b border-[#3da1c8]/20 bg-[#14122a]/95 sticky top-0 z-30'
+        : 'pt-16 lg:pt-3.5 pb-3.5 border-b border-[#3da1c8]/20 bg-[#14122a]/90 backdrop-blur-md sticky top-0 z-30'
     ">
-    <!-- Heading (shown prominently on initial screen, compact when searching) -->
+    <!-- Heading (only on initial home screen) -->
     @if (!hasSearched() && mode() === 'converter') {
     <h1 class="text-3xl sm:text-4xl font-normal tracking-tight text-[#fcefd4] mb-7 text-center">
       Qual produto você quer converter?
     </h1>
-    } @else {
-    <div class="w-full max-w-4xl flex items-center justify-between mb-4">
-      <button type="button" (click)="resetHome()"
-        class="text-sm font-medium text-[#fcefd4]/85 hover:text-[#fcefd4] flex items-center gap-2 cursor-pointer">
-        <i class="pi pi-bolt text-[#3da1c8]"></i>
-        <span>Conversor LS Electric &amp; SICK</span>
-      </button>
-      @if (hasSearched()) {
-      <button type="button" (click)="resetHome()" class="text-xs text-[#fcefd4]/65 hover:text-[#fcefd4] cursor-pointer">
-        Nova busca
-      </button>
-      }
-    </div>
     }
 
-    <!-- Pill Search Bar (matching reference screenshot) -->
-    <div class="relative w-full max-w-2xl">
-      <form (ngSubmit)="buscarConversao()"
-        class="w-full rounded-full bg-[#1b1838]/95 border border-[#3da1c8]/25 shadow-2xl shadow-black/60 px-3 py-2 flex items-center gap-2 focus-within:border-[#3da1c8] transition-all">
-        <!-- Search Input -->
-        <input type="text" name="query" [(ngModel)]="query" autocomplete="off"
-          placeholder="Digite o produto ou part number para converter para LS ou SICK"
-          class="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm sm:text-base text-[#fcefd4] placeholder-[#fcefd4]/45 pl-3 pr-1" />
+    <!-- Search + Mode Toggle wrapper (stacked on home, single compact row when minimized) -->
+    <div class="w-full flex items-center justify-center" [ngClass]="
+        !hasSearched() && mode() === 'converter'
+          ? 'flex-col'
+          : 'max-w-3xl flex-wrap sm:flex-nowrap gap-2.5'
+      ">
+      @if (hasSearched() || mode() === 'catalogo') {
+      <button type="button" (click)="resetHome()" pTooltip="Voltar ao início" tooltipPosition="bottom"
+        class="w-9 h-9 rounded-full bg-[#1b1838]/90 hover:bg-[#24204a] border border-[#3da1c8]/25 hover:border-[#3da1c8] flex items-center justify-center text-[#3da1c8] shrink-0 transition-colors cursor-pointer">
+        <i class="pi pi-bolt text-sm"></i>
+      </button>
+      }
 
-        <!-- Target Brand Selector ("Auto v") -->
-        <div class="relative flex items-center shrink-0">
-          <select name="destino" [(ngModel)]="destino" (ngModelChange)="hasSearched() ? buscarConversao() : null"
-            class="appearance-none bg-transparent hover:bg-[#3da1c8]/15 text-[#fcefd4] text-xs sm:text-sm font-medium pl-3 pr-7 py-1.5 rounded-full outline-none cursor-pointer transition-colors">
-            @for (d of destinos; track d) {
-            <option [value]="d" class="bg-[#1b1838] text-[#fcefd4]">{{ d }}</option>
-            }
-          </select>
-          <i class="pi pi-chevron-down text-[10px] text-[#3da1c8] pointer-events-none absolute right-2.5"></i>
-        </div>
+      <!-- Pill Search Bar -->
+      <div class="relative w-full" [ngClass]="!hasSearched() && mode() === 'converter' ? 'max-w-2xl' : 'flex-1 min-w-0'">
+        <form (ngSubmit)="buscarConversao()"
+          class="w-full rounded-full bg-[#1b1838]/95 border border-[#3da1c8]/25 shadow-2xl shadow-black/60 flex items-center gap-2 focus-within:border-[#3da1c8] transition-all"
+          [ngClass]="!hasSearched() && mode() === 'converter' ? 'px-3 py-2' : 'px-2.5 py-1'">
+          <!-- Search Input -->
+          <input type="text" name="query" [(ngModel)]="query" autocomplete="off"
+            placeholder="Digite o produto ou part number para converter para LS ou SICK"
+            class="flex-1 min-w-0 bg-transparent border-0 outline-none text-[#fcefd4] placeholder-[#fcefd4]/55 pl-3 pr-1"
+            [ngClass]="!hasSearched() && mode() === 'converter' ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'" />
 
-        <!-- Submit Button -->
-        <button type="submit" [disabled]="loading()"
-          class="w-9 h-9 rounded-full flex items-center justify-center text-[#3da1c8] hover:bg-[#3da1c8]/15 hover:text-[#fcefd4] transition-colors shrink-0 cursor-pointer"
-          pTooltip="Converter" tooltipPosition="bottom">
-          <i class="pi" [ngClass]="loading() ? 'pi-spin pi-spinner' : 'pi-search'"></i>
+          <!-- Target Brand Selector ("Auto v") -->
+          <div class="relative flex items-center shrink-0">
+            <select name="destino" [(ngModel)]="destino" (ngModelChange)="hasSearched() ? buscarConversao() : null"
+              class="appearance-none bg-transparent hover:bg-[#3da1c8]/15 text-[#fcefd4] text-xs sm:text-sm font-medium pl-3 pr-7 py-1 rounded-full outline-none cursor-pointer transition-colors">
+              @for (d of destinos; track d) {
+              <option [value]="d" class="bg-[#1b1838] text-[#fcefd4]">{{ d }}</option>
+              }
+            </select>
+            <i class="pi pi-chevron-down text-[10px] text-[#3da1c8] pointer-events-none absolute right-2.5"></i>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" [disabled]="loading()"
+            class="rounded-full flex items-center justify-center text-[#3da1c8] hover:bg-[#3da1c8]/15 hover:text-[#fcefd4] transition-colors shrink-0 cursor-pointer"
+            [ngClass]="!hasSearched() && mode() === 'converter' ? 'w-9 h-9' : 'w-8 h-8'"
+            pTooltip="Converter" tooltipPosition="bottom">
+            <i class="pi" [ngClass]="loading() ? 'pi-spin pi-spinner' : 'pi-search'"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Segmented Pill Toggle -->
+      <div class="relative inline-grid grid-cols-2 p-1 rounded-full bg-[#1b1838]/75 border border-[#3da1c8]/20 shrink-0"
+        [ngClass]="!hasSearched() && mode() === 'converter' ? 'mt-4' : ''">
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[#3da1c8] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          [style.transform]="mode() === 'catalogo' ? 'translateX(100%)' : 'translateX(0)'">
+        </span>
+        <button type="button" (click)="switchMode('converter')"
+          class="relative z-10 rounded-full text-xs font-medium transition-colors duration-200 cursor-pointer text-center"
+          [ngClass]="[
+            mode() === 'converter' ? 'text-[#14122a] font-semibold' : 'text-[#fcefd4]/70 hover:text-[#fcefd4]',
+            !hasSearched() && mode() === 'converter' ? 'px-5 py-1.5 sm:text-sm' : 'px-3.5 py-1'
+          ]">
+          Converter
         </button>
-      </form>
-    </div>
-
-    <!-- Segmented Pill Toggle below search bar -->
-    <div class="mt-4 relative inline-grid grid-cols-2 p-1 rounded-full bg-[#1b1838]/75 border border-[#3da1c8]/20">
-      <span
-        aria-hidden="true"
-        class="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[#3da1c8] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        [style.transform]="mode() === 'catalogo' ? 'translateX(100%)' : 'translateX(0)'">
-      </span>
-      <button type="button" (click)="switchMode('converter')"
-        class="relative z-10 px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer text-center"
-        [ngClass]="mode() === 'converter' ? 'text-[#14122a] font-semibold' : 'text-[#fcefd4]/70 hover:text-[#fcefd4]'">
-        Converter
-      </button>
-      <button type="button" (click)="switchMode('catalogo')"
-        class="relative z-10 px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer text-center"
-        [ngClass]="mode() === 'catalogo' ? 'text-[#14122a] font-semibold' : 'text-[#fcefd4]/70 hover:text-[#fcefd4]'">
-        Catálogo
-      </button>
+        <button type="button" (click)="switchMode('catalogo')"
+          class="relative z-10 rounded-full text-xs font-medium transition-colors duration-200 cursor-pointer text-center"
+          [ngClass]="[
+            mode() === 'catalogo' ? 'text-[#14122a] font-semibold' : 'text-[#fcefd4]/70 hover:text-[#fcefd4]',
+            !hasSearched() && mode() === 'converter' ? 'px-5 py-1.5 sm:text-sm' : 'px-3.5 py-1'
+          ]">
+          Catálogo
+        </button>
+      </div>
     </div>
   </div>
 
@@ -265,15 +276,31 @@
   <!-- Catálogo Mode -->
   @if (mode() === 'catalogo') {
   <div class="w-full max-w-6xl mx-auto px-4 py-6 space-y-4 animate-panel relative z-10">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div>
         <h2 class="text-lg font-semibold text-white">Catálogo Completo de Produtos</h2>
-        <p class="text-xs text-slate-400">{{ catalogoTotal() }} equipamentos indexados. Clique em Converter para buscar
+        <p class="text-xs text-slate-300">{{ catalogoTotal() }} equipamentos indexados. Clique na linha ou em Converter para buscar
           equivalentes.</p>
       </div>
-      <input type="text" [(ngModel)]="catalogoSearch" (ngModelChange)="onCatalogoSearchChange($event)"
-        placeholder="Filtrar catálogo..."
-        class="rounded-full bg-[#1b1838] border border-[#3da1c8]/25 px-4 py-2 text-xs text-slate-100 placeholder-slate-400 outline-none focus:border-blue-400/50 w-full sm:w-72" />
+      <div class="flex flex-wrap items-center gap-2">
+        <select [(ngModel)]="catalogoFabricante" (ngModelChange)="catalogoPage = 1; loadCatalogo()"
+          class="rounded-full bg-[#1b1838] border border-[#3da1c8]/25 px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-[#3da1c8] cursor-pointer">
+          <option value="">Todos fabricantes</option>
+          @for (fab of fabricanteOptions(); track fab) {
+          <option [value]="fab">{{ fab }}</option>
+          }
+        </select>
+        <select [(ngModel)]="catalogoCategoria" (ngModelChange)="catalogoPage = 1; loadCatalogo()"
+          class="rounded-full bg-[#1b1838] border border-[#3da1c8]/25 px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-[#3da1c8] cursor-pointer">
+          <option value="">Todas categorias</option>
+          @for (cat of categoriaOptions(); track cat) {
+          <option [value]="cat">{{ cat }}</option>
+          }
+        </select>
+        <input type="text" [(ngModel)]="catalogoSearch" (ngModelChange)="onCatalogoSearchChange($event)"
+          placeholder="Filtrar catálogo..."
+          class="rounded-full bg-[#1b1838] border border-[#3da1c8]/25 px-4 py-2 text-xs text-slate-100 placeholder-slate-300/60 outline-none focus:border-[#3da1c8] w-full sm:w-64" />
+      </div>
     </div>
 
     <div
@@ -291,14 +318,22 @@
           </tr>
         </ng-template>
         <ng-template #body let-p>
-          <tr>
+          <tr (click)="converterDoCatalogo(p)" class="cursor-pointer">
             <td class="text-sm font-semibold text-[#fcefd4] whitespace-nowrap">{{ p.fabricante }}</td>
             <td class="font-mono text-[13px] font-semibold text-[#5cc2e6] whitespace-nowrap">{{ p.codigo_comercial }}</td>
             <td class="text-sm text-slate-100 leading-relaxed">{{ p.nome_produto }}</td>
-            <td class="text-[13px] text-slate-200/85 whitespace-nowrap">{{ p.subcategoria }}</td>
-            <td class="text-right whitespace-nowrap">
-              <p-button label="Converter" icon="pi pi-arrows-h" size="small" [outlined]="true"
-                (onClick)="converterDoCatalogo(p)" />
+            <td class="text-[13px] text-slate-200/90 whitespace-nowrap">{{ p.subcategoria }}</td>
+            <td class="text-right whitespace-nowrap" (click)="$event.stopPropagation()">
+              <div class="inline-flex items-center gap-2">
+                @if (p.url_oficial) {
+                <a [href]="p.url_oficial" target="_blank" rel="noopener" pTooltip="Abrir página oficial" tooltipPosition="top"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-md border border-[#3da1c8]/35 text-[#5cc2e6] hover:bg-[#3da1c8]/15 transition-colors">
+                  <i class="pi pi-external-link text-xs"></i>
+                </a>
+                }
+                <p-button label="Converter" icon="pi pi-arrows-h" size="small" [outlined]="true"
+                  (onClick)="converterDoCatalogo(p)" />
+              </div>
             </td>
           </tr>
         </ng-template>
@@ -312,29 +347,76 @@
 <p-dialog [(visible)]="compareVisible" [modal]="true" [style]="{ width: 'min(95vw, 68rem)' }"
   header="Comparação Técnica Lado a Lado">
   @if (compareLoading()) {
-  <div class="py-10 text-center text-sm text-slate-400">
+  <div class="py-10 text-center text-sm text-slate-300">
     <i class="pi pi-spin pi-spinner mr-2"></i> Comparando atributos...
   </div>
   } @else if (compareData()) {
   <div class="space-y-4">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="p-3 rounded-xl bg-white/5 border border-white/10">
-        <div class="text-[11px] uppercase text-slate-400">Origem</div>
-        <div class="text-sm font-bold text-white">
-          {{ compareData()!.concorrente.fabricante }} • {{ compareData()!.concorrente.codigo_comercial }}
+    <!-- Resumo de Compatibilidade -->
+    <div class="p-3.5 rounded-xl border border-[#3da1c8]/25 bg-[#14122a]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Resumo de compatibilidade</span>
+          @if (compareSummary().criticalDivergences === 0) {
+          <p-tag value="Sem bloqueios obrigatórios" severity="success" />
+          } @else {
+          <p-tag [value]="compareSummary().criticalDivergences + ' divergência(s) crítica(s)'" severity="danger" />
+          }
         </div>
-        <div class="text-xs text-slate-300">{{ compareData()!.concorrente.nome_produto }}</div>
+        <div class="text-xs text-slate-200">
+          Obrigatórios compatíveis: <strong class="text-[#5cc2e6]">{{ compareSummary().requiredMatched }}/{{ compareSummary().requiredTotal }}</strong>
+          • Divergências opcionais: <strong>{{ compareSummary().optionalDivergences }}</strong>
+          • Lacunas: <strong>{{ compareSummary().gaps }}</strong>
+        </div>
       </div>
-      <div class="p-3 rounded-xl bg-blue-950/30 border border-blue-500/30">
-        <div class="text-[11px] uppercase text-[#3da1c8]">Candidato</div>
-        <div class="text-sm font-bold text-white">
-          {{ compareData()!.candidato.fabricante }} • {{ compareData()!.candidato.codigo_comercial }}
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="text-right">
+          <div class="text-[11px] uppercase text-slate-300">Aderência geral</div>
+          <div class="text-lg font-bold text-[#5cc2e6]">{{ compareSummary().score }}%</div>
         </div>
-        <div class="text-xs text-slate-300">{{ compareData()!.candidato.nome_produto }}</div>
       </div>
     </div>
 
-    <p-table [value]="compareData()!.matrix" styleClass="p-datatable-sm">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+        <div class="text-[11px] uppercase text-slate-300">Origem</div>
+        <div class="text-sm font-bold text-white">
+          {{ compareData()!.concorrente.fabricante }} • {{ compareData()!.concorrente.codigo_comercial }}
+        </div>
+        <div class="text-xs text-slate-200">{{ compareData()!.concorrente.nome_produto }}</div>
+      </div>
+      <div class="p-3 rounded-xl bg-blue-950/30 border border-blue-500/30">
+        <div class="text-[11px] uppercase text-[#5cc2e6]">Candidato</div>
+        <div class="text-sm font-bold text-white">
+          {{ compareData()!.candidato.fabricante }} • {{ compareData()!.candidato.codigo_comercial }}
+        </div>
+        <div class="text-xs text-slate-200">{{ compareData()!.candidato.nome_produto }}</div>
+      </div>
+    </div>
+
+    <!-- Filtro da Tabela de Comparação -->
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#1b1838]/80 border border-[#3da1c8]/20">
+        <button type="button" (click)="compareFilter.set('all')"
+          class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer"
+          [ngClass]="compareFilter() === 'all' ? 'bg-[#3da1c8] text-[#14122a] font-semibold' : 'text-slate-200 hover:text-white'">
+          Todos ({{ compareData()!.matrix.length }})
+        </button>
+        <button type="button" (click)="compareFilter.set('divergent')"
+          class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer"
+          [ngClass]="compareFilter() === 'divergent' ? 'bg-[#3da1c8] text-[#14122a] font-semibold' : 'text-slate-200 hover:text-white'">
+          Apenas divergentes
+        </button>
+        <button type="button" (click)="compareFilter.set('required')"
+          class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer"
+          [ngClass]="compareFilter() === 'required' ? 'bg-[#3da1c8] text-[#14122a] font-semibold' : 'text-slate-200 hover:text-white'">
+          Obrigatórios
+        </button>
+      </div>
+      <span class="text-xs text-slate-300">Exibindo {{ filteredCompareMatrix().length }} atributo(s)</span>
+    </div>
+
+    <p-table [value]="filteredCompareMatrix()" styleClass="p-datatable-sm">
       <ng-template #header>
         <tr>
           <th>Atributo</th>
@@ -345,31 +427,52 @@
         </tr>
       </ng-template>
       <ng-template #body let-row>
-        <tr>
-          <td class="text-xs font-semibold">{{ row.nome_do_atributo }}</td>
+        <tr [ngClass]="!row.igual && row.obrigatorio && row.concorrente && row.candidato ? 'bg-rose-500/10' : ''">
+          <td class="text-xs font-semibold text-slate-100">{{ formatAttrLabel(row.nome_do_atributo) }}</td>
           <td>
-            <p-tag [value]="row.obrigatorio ? 'Sim' : 'Não'" [severity]="row.obrigatorio ? 'warn' : 'secondary'" />
+            <p-tag [value]="row.obrigatorio ? 'Sim' : 'Não'" [severity]="row.obrigatorio ? 'warn' : 'contrast'" />
           </td>
-          <td class="font-mono text-xs">
-            {{ row.concorrente ? row.concorrente.valor + (row.concorrente.unidade !== '-' ? ' ' +
-            row.concorrente.unidade : '') : '—' }}
+          <td class="font-mono text-xs text-slate-100">
+            {{ formatAttrCell(row.concorrente) }}
           </td>
-          <td class="font-mono text-xs text-[#3da1c8]">
-            {{ row.candidato ? row.candidato.valor + (row.candidato.unidade !== '-' ? ' ' + row.candidato.unidade : '')
-            : '—' }}
+          <td class="font-mono text-xs text-[#5cc2e6]">
+            {{ formatAttrCell(row.candidato) }}
           </td>
           <td>
             @if (row.igual) {
             <p-tag value="Igual" severity="success" />
             } @else if (row.concorrente && row.candidato) {
-            <p-tag value="Divergente" severity="warn" />
+              @if (row.obrigatorio) {
+              <p-tag value="Divergente crítico" icon="pi pi-exclamation-triangle" severity="danger" />
+              } @else {
+              <p-tag value="Divergência opcional" severity="warn" />
+              }
             } @else {
-            <p-tag value="Lacuna" severity="secondary" />
+            <p-tag value="Lacuna" severity="contrast" />
             }
           </td>
         </tr>
       </ng-template>
     </p-table>
+
+    <!-- Ações finais após comparar -->
+    <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+      <span class="text-xs text-slate-300">
+        Precisa validar impacto funcional ou solicitar cotação?
+      </span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" (click)="copiarResumoComparacao()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-[#3da1c8]/40 text-[#5cc2e6] hover:bg-[#3da1c8]/15 transition-colors cursor-pointer">
+          <i class="pi" [ngClass]="copiedCompare() ? 'pi-check text-emerald-400' : 'pi-copy'"></i>
+          <span>{{ copiedCompare() ? 'Resumo copiado!' : 'Copiar resumo técnico' }}</span>
+        </button>
+        <a [href]="buildCompareWhatsAppUrl()" target="_blank" rel="noopener"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/30 transition-colors">
+          <i class="pi pi-whatsapp"></i>
+          <span>Enviar para Contato Técnico</span>
+        </a>
+      </div>
+    </div>
   </div>
   }
 </p-dialog>
@@ -379,7 +482,7 @@
   [header]="selectedOrigemTitle">
   <div class="space-y-5">
     <div>
-      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
         Atributos Técnicos ({{ selectedOrigemAttrs().length }})
       </h4>
       <p-table [value]="selectedOrigemAttrs()" styleClass="p-datatable-sm">
@@ -393,32 +496,42 @@
         </ng-template>
         <ng-template #body let-a>
           <tr>
-            <td class="text-xs font-semibold">{{ a.nome_do_atributo }}</td>
-            <td class="font-mono text-xs text-[#3da1c8]">{{ a.valor }}</td>
-            <td class="text-xs text-slate-400">{{ a.unidade }}</td>
+            <td class="text-xs font-semibold text-slate-100">{{ formatAttrLabel(a.nome_do_atributo) }}</td>
+            <td class="font-mono text-xs text-[#5cc2e6]">{{ splitAttrValueAndUnit(a.valor, a.unidade).valor }}</td>
+            <td class="text-xs text-slate-200">{{ splitAttrValueAndUnit(a.valor, a.unidade).unidade }}</td>
             <td><p-tag [value]="a.obrigatorio_para_comparacao"
-                [severity]="a.obrigatorio_para_comparacao === 'Sim' ? 'warn' : 'secondary'" /></td>
+                [severity]="a.obrigatorio_para_comparacao === 'Sim' ? 'warn' : 'contrast'" /></td>
           </tr>
         </ng-template>
       </p-table>
     </div>
 
     <div>
-      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
         Documentação ({{ selectedOrigemFontes().length }})
       </h4>
       @if (selectedOrigemUrl()) {
       <div
         class="mb-3 flex items-center justify-between gap-3 rounded-lg border border-[#3da1c8]/30 bg-[#3da1c8]/5 px-3 py-2">
-        <span class="text-xs text-slate-300 truncate">Página Oficial do Produto: <span
-            class="font-mono text-[#3da1c8]">{{ selectedOrigemUrl() }}</span></span>
+        <span class="text-xs text-slate-200 truncate">Página Oficial do Produto: <span
+            class="font-mono text-[#5cc2e6]">{{ selectedOrigemUrl() }}</span></span>
         <a [href]="selectedOrigemUrl()" target="_blank" rel="noopener"
-          class="inline-flex items-center gap-1 text-xs font-medium text-[#3da1c8] hover:underline shrink-0">
+          class="inline-flex items-center gap-1 text-xs font-medium text-[#5cc2e6] hover:underline shrink-0">
           <i class="pi pi-external-link text-[11px]"></i>
           Abrir
         </a>
       </div>
       }
+      @if (selectedOrigemFontes().length === 0 && !selectedOrigemUrl()) {
+      <div class="rounded-lg border border-white/10 bg-white/5 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+        <span>Nenhum datasheet cadastrado ainda para este item.</span>
+        <a href="https://wa.me/5541988082372" target="_blank" rel="noopener"
+          class="inline-flex items-center gap-1.5 text-emerald-300 hover:underline font-medium">
+          <i class="pi pi-whatsapp"></i>
+          Solicitar ao Contato Técnico
+        </a>
+      </div>
+      } @else if (selectedOrigemFontes().length > 0) {
       <p-table [value]="selectedOrigemFontes()" styleClass="p-datatable-sm">
         <ng-template #header>
           <tr>
@@ -430,10 +543,10 @@
         <ng-template #body let-f>
           <tr>
             <td><p-tag [value]="f.tipo_de_fonte" severity="info" /></td>
-            <td class="text-xs">{{ f.nome_do_documento }}</td>
+            <td class="text-xs text-slate-100">{{ f.nome_do_documento }}</td>
             <td>
               @if (f.url_da_fonte) {
-              <a [href]="f.url_da_fonte" target="_blank" rel="noopener" class="text-xs text-[#3da1c8] hover:underline">
+              <a [href]="f.url_da_fonte" target="_blank" rel="noopener" class="text-xs text-[#5cc2e6] hover:underline">
                 Abrir
               </a>
               }
@@ -441,6 +554,7 @@
           </tr>
         </ng-template>
       </p-table>
+      }
     </div>
   </div>
 </p-dialog>
